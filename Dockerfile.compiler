@@ -48,10 +48,10 @@ RUN git clone --recursive --single-branch https://gitlab.sac-home.org/sac-group/
  && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RELEASE \
  && cmake --build build -j4
 
-ENV PATH="/home/sac/.local/bin:${PATH}"
+ENV PATH="${HOME}/.local/bin:${PATH}"
 
-RUN mkdir -p "/home/sac/.local/bin" \
- && ln -s "/home/sac/sac2c/build/sac2c_p" "/home/sac/.local/bin/sac2c" \
+RUN mkdir -p "${HOME}/.local/bin" \
+ && ln -s "${HOME}/sac2c/build/sac2c_p" "${HOME}/.local/bin/sac2c" \
  && sac2c -V
 
 # Build the standard library

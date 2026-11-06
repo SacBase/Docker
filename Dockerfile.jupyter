@@ -24,24 +24,26 @@ RUN mkdir -p /home/$NB_USER/.jupyter
 COPY jupyter_server_config.py /home/$NB_USER/.jupyter/jupyter_server_config.py
 RUN chown -R ${NB_UID}:${NB_GID} /home/$NB_USER/.jupyter
 
+USER ${NB_UID}
 WORKDIR /home/$NB_USER
 
-# Build and install the SaC compiler
+# Build the SaC compiler
 RUN git clone --recursive --single-branch https://gitlab.sac-home.org/sac-group/sac2c.git \
  && cd sac2c \
  && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RELEASE \
- && cmake --build build -j4 \
- && ln -s $PWD/build/sac2c_p /usr/local/bin/sac2c \
+ && cmake --build build -j4
+
+ENV PATH="${HOME}/.local/bin:${PATH}"
+
+RUN mkdir -p "${HOME}/.local/bin" \
+ && ln -s "${HOME}/sac2c/build/sac2c_p" "${HOME}/.local/bin/sac2c" \
  && sac2c -V
 
-# Ensure linker cache is valid
-RUN ldconfig
-
-# Build and install the standard library
+# Build the standard library
 RUN git clone --recursive --single-branch https://github.com/SacBase/Stdlib.git \
  && cd Stdlib \
  && cmake -S . -B build -G Ninja -DTARGETS="seq;seq_checks" -DBUILD_EXT=OFF -DLINKSETSIZE=200 \
- && cmake --build build -j4
+ && cmake --build build -j2
 
 # Install SaC Jupyter kernel
 RUN git clone --single-branch https://github.com/SacBase/JupyterKernel.git \
@@ -49,7 +51,4 @@ RUN git clone --single-branch https://github.com/SacBase/JupyterKernel.git \
  && mkdir -p /home/$NB_USER/.local/share/jupyter/kernels/sac \
  && echo "{\"argv\": [\"python3\", \"/home/$NB_USER/JupyterKernel/kernel.py\", \"-f\", \"{connection_file}\"], \"display_name\": \"SaC\", \"language\": \"sac\" }" \
   > /home/$NB_USER/.local/share/jupyter/kernels/sac/kernel.json \
- && cp sac/kernel.js /home/$NB_USER/.local/share/jupyter/kernels/sac \
- && chown -R $NB_USER:users /home/$NB_USER
-
-USER $NB_UID
+ && cp sac/kernel.js /home/$NB_USER/.local/share/jupyter/kernels/sac
