@@ -45,7 +45,7 @@ ENV HOME=/home/sac
 # Build the SaC compiler
 RUN git clone --recursive --single-branch https://gitlab.sac-home.org/sac-group/sac2c.git sac2c \
  && cd sac2c \
- && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RELEASE \
+ && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RELEASE -DBUILDGENERIC=ON \
  && cmake --build build -j4
 
 ENV PATH="${HOME}/.local/bin:${PATH}"
@@ -57,13 +57,13 @@ RUN mkdir -p "${HOME}/.local/bin" \
 # Build the standard library
 RUN git clone --recursive --single-branch https://github.com/SacBase/Stdlib.git sac-stdlib \
  && cd sac-stdlib \
- && cmake -S . -B build -G Ninja -DTARGETS="${SAC_TARGETS}" -DBUILD_EXT=ON -DLINKSETSIZE=200 \
+ && cmake -S . -B build -G Ninja -DTARGETS="${SAC_TARGETS}" -DBUILD_EXT=ON -DLINKSETSIZE=200 -DBUILDGENERIC=ON \
  && cmake --build build -j2
 
 # Build energy measuring library
 RUN git clone --recursive --single-branch https://github.com/SacBase/Energy.git sac-energy \
  && cd sac-energy \
- && cmake -S . -B build -G Ninja -DTARGETS="${SAC_TARGETS}" \
+ && cmake -S . -B build -G Ninja -DTARGETS="${SAC_TARGETS}" -DBUILDGENERIC=ON \
  && cmake --build build -j2
 
 WORKDIR /workspace
