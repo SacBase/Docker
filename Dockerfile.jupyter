@@ -52,3 +52,6 @@ RUN git clone --single-branch https://github.com/SacBase/JupyterKernel.git \
  && echo "{\"argv\": [\"python3\", \"/home/$NB_USER/JupyterKernel/kernel.py\", \"-f\", \"{connection_file}\"], \"display_name\": \"SaC\", \"language\": \"sac\" }" \
   > /home/$NB_USER/.local/share/jupyter/kernels/sac/kernel.json \
  && cp sac/kernel.js /home/$NB_USER/.local/share/jupyter/kernels/sac
+
+# Let the base image entrypoint remap jovyan before dropping privileges.
+USER root
