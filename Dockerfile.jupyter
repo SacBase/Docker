@@ -1,7 +1,15 @@
 # https://quay.io/repository/jupyter/minimal-notebook
 FROM quay.io/jupyter/minimal-notebook
 
-LABEL maintainer="SaC Development Team <info@sac-home.org>"
+ARG OCI_REVISION=unknown
+
+LABEL maintainer="SaC Development Team <info@sac-home.org>" \
+      org.opencontainers.image.title="SaC Jupyter Notebook" \
+      org.opencontainers.image.description="Jupyter Notebook environment for Single Assignment C" \
+      org.opencontainers.image.source="https://github.com/SacBase/Docker" \
+      org.opencontainers.image.documentation="https://github.com/SacBase/Docker" \
+      org.opencontainers.image.licenses="ISC" \
+      org.opencontainers.image.revision="${OCI_REVISION}"
 
 USER root
 
@@ -15,35 +23,24 @@ RUN apt-get update \
   bison \
   flex \
   m4 \
- && apt-get clean \
- && apt-get autoclean \
- && apt-get --purge autoremove
+ && rm -rf /var/lib/apt/lists/*
 
 # Copy over Jupyter server configuration
 RUN mkdir -p /home/$NB_USER/.jupyter
 COPY jupyter_server_config.py /home/$NB_USER/.jupyter/jupyter_server_config.py
 RUN chown -R ${NB_UID}:${NB_GID} /home/$NB_USER/.jupyter
 
+COPY build-sac.sh /usr/local/bin/build-sac.sh
+RUN chmod 0755 /usr/local/bin/build-sac.sh
+
 USER ${NB_UID}
 WORKDIR /home/$NB_USER
+ENV SAC_TARGETS="seq;seq_checks" \
+    SAC_STDLIB_BUILD_EXT=OFF \
+    PATH="${HOME}/.local/bin:${PATH}"
 
-# Build the SaC compiler
-RUN git clone --recursive --single-branch https://gitlab.sac-home.org/sac-group/sac2c.git \
- && cd sac2c \
- && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RELEASE -DBUILDGENERIC=ON \
- && cmake --build build -j4
-
-ENV PATH="${HOME}/.local/bin:${PATH}"
-
-RUN mkdir -p "${HOME}/.local/bin" \
- && ln -s "${HOME}/sac2c/build/sac2c_p" "${HOME}/.local/bin/sac2c" \
- && sac2c -V
-
-# Build the standard library
-RUN git clone --recursive --single-branch https://github.com/SacBase/Stdlib.git \
- && cd Stdlib \
- && cmake -S . -B build -G Ninja -DTARGETS="seq;seq_checks" -DBUILD_EXT=OFF -DLINKSETSIZE=200 -DBUILDGENERIC=ON \
- && cmake --build build -j2
+# Build the SaC compiler and standard library.
+RUN /usr/local/bin/build-sac.sh
 
 # Install SaC Jupyter kernel
 RUN git clone --single-branch https://github.com/SacBase/JupyterKernel.git \

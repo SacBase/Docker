@@ -10,7 +10,15 @@ ENV SAC_CUDA=ON
 
 FROM ${VARIANT}
 
-LABEL maintainer="SaC Development Team <info@sac-home.org>"
+ARG OCI_REVISION=unknown
+
+LABEL maintainer="SaC Development Team <info@sac-home.org>" \
+      org.opencontainers.image.title="SaC Compiler" \
+      org.opencontainers.image.description="Compiler and runtime environment for Single Assignment C" \
+      org.opencontainers.image.source="https://github.com/SacBase/Docker" \
+      org.opencontainers.image.documentation="https://github.com/SacBase/Docker" \
+      org.opencontainers.image.licenses="ISC" \
+      org.opencontainers.image.revision="${OCI_REVISION}"
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
@@ -37,32 +45,21 @@ RUN apt-get update \
 
 # Create an unprivileged user.
 RUN useradd --create-home --comment "SaC Development Team" --shell /bin/bash sac \
- && chmod 0755 /home/sac
+ && chmod 0755 /home/sac \
+ && mkdir -p /workspace \
+ && chown sac:sac /workspace
 
-COPY entrypoint-compiler.sh /usr/local/bin/entrypoint-compiler.sh
-RUN chmod 0755 /usr/local/bin/entrypoint-compiler.sh
+COPY build-sac.sh entrypoint-compiler.sh /usr/local/bin/
+RUN chmod 0755 /usr/local/bin/build-sac.sh /usr/local/bin/entrypoint-compiler.sh
 
 USER sac
 WORKDIR /home/sac
-ENV HOME=/home/sac
+ENV HOME=/home/sac \
+    SAC_STDLIB_BUILD_EXT=ON
+ENV PATH="/home/sac/.local/bin:${PATH}"
 
-# Build the SaC compiler
-RUN git clone --recursive --single-branch https://gitlab.sac-home.org/sac-group/sac2c.git sac2c \
- && cd sac2c \
- && cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RELEASE -DBUILDGENERIC=ON \
- && cmake --build build -j4
-
-ENV PATH="${HOME}/.local/bin:${PATH}"
-
-RUN mkdir -p "${HOME}/.local/bin" \
- && ln -s "${HOME}/sac2c/build/sac2c_p" "${HOME}/.local/bin/sac2c" \
- && sac2c -V
-
-# Build the standard library
-RUN git clone --recursive --single-branch https://github.com/SacBase/Stdlib.git sac-stdlib \
- && cd sac-stdlib \
- && cmake -S . -B build -G Ninja -DTARGETS="${SAC_TARGETS}" -DBUILD_EXT=ON -DLINKSETSIZE=200 -DBUILDGENERIC=ON \
- && cmake --build build -j2
+# Build the SaC compiler and standard library.
+RUN /usr/local/bin/build-sac.sh
 
 # Build energy measuring library
 RUN git clone --recursive --single-branch https://github.com/SacBase/Energy.git sac-energy \

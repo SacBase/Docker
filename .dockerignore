@@ -1,0 +1,7 @@
+**
+!Dockerfile.compiler
+!Dockerfile.jupyter
+!build-sac.sh
+!entrypoint-compiler.sh
+!entrypoint-jupyter.sh
+!jupyter_server_config.py
