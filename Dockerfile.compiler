@@ -31,13 +31,16 @@ RUN apt-get update \
   uuid-dev \
   bison \
   flex \
-  m4
-# Delete local APT package index files
-RUN rm -rf /var/lib/apt/lists/*
+  m4 \
+  gosu \
+ && rm -rf /var/lib/apt/lists/*
 
 # Create an unprivileged user.
 RUN useradd --create-home --comment "SaC Development Team" --shell /bin/bash sac \
  && chmod 0755 /home/sac
+
+COPY entrypoint-compiler.sh /usr/local/bin/entrypoint-compiler.sh
+RUN chmod 0755 /usr/local/bin/entrypoint-compiler.sh
 
 USER sac
 WORKDIR /home/sac
@@ -68,3 +71,9 @@ RUN git clone --recursive --single-branch https://github.com/SacBase/Energy.git 
  && cmake --build build -j2
 
 WORKDIR /workspace
+
+# The entrypoint starts as root, matches the user to /workspace,
+# then drops privileges before running the requested command.
+USER root
+ENTRYPOINT ["/usr/local/bin/entrypoint-compiler.sh"]
+CMD ["/bin/bash"]

@@ -53,5 +53,14 @@ RUN git clone --single-branch https://github.com/SacBase/JupyterKernel.git \
   > /home/$NB_USER/.local/share/jupyter/kernels/sac/kernel.json \
  && cp sac/kernel.js /home/$NB_USER/.local/share/jupyter/kernels/sac
 
-# Let the base image entrypoint remap jovyan before dropping privileges.
+# Preserve the base image's defaults so the wrapper can
+# distinguish them from explicit NB_UID/NB_GID overrides.
+ENV SAC_DEFAULT_NB_UID=${NB_UID} \
+    SAC_DEFAULT_NB_GID=${NB_GID}
+
+# Let the entrypoint match jovyan to the mounted work directory, then
+# delegate to the base image's entrypoint so it can drop privileges.
 USER root
+COPY entrypoint-jupyter.sh /usr/local/bin/entrypoint-jupyter.sh
+RUN chmod 0755 /usr/local/bin/entrypoint-jupyter.sh
+ENTRYPOINT ["tini", "-g", "--", "/usr/local/bin/entrypoint-jupyter.sh"]

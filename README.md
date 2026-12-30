@@ -22,7 +22,6 @@ From inside the folder where your SaC files are located, run:
 
 ```bash
 docker run -it --rm \
-  --user "$(id -u):$(id -g)" \
   -v "$PWD:/workspace" \
   sacbase/sac-compiler:latest
 ```
@@ -36,16 +35,20 @@ Your current directory on your computer (`PWD`) is now available under `/workspa
 
 * `-it` gives you an interactive terminal inside the container.
 * `--rm` automatically removes the container when you exit. Files in the mounted directory are not removed.
-* `--user "$(id -u):$(id -g)"` runs the container with your host user and group. Necessary to avoid permission issues when creating files in the mounted directory.
 * `-v "$PWD:/workspace"` mounts your current directory as `/workspace` inside the container. Files you create there are then stored on your computer.
 * `sacbase/sac-compiler:latest` specifies the Docker image to use.
+
+The image automatically detects the owner of `/workspace` and runs the SaC
+tools with the same user and group IDs, so files created in the container have
+the expected permissions on the host. You can override the IDs for special
+cases with the `SAC_UID` and `SAC_GID` environment variables.
 
 ### Optional: Create an alias
 
 You can create an alias so you don't have to type the full Docker command every time:
 
 ```bash
-alias saccompiler='docker run -it --rm --user "$(id -u):$(id -g)" -v "$PWD:/workspace" sacbase/sac-compiler:latest'
+alias saccompiler='docker run -it --rm -v "$PWD:/workspace" sacbase/sac-compiler:latest'
 ```
 
 You can then start the SaC environment with:
@@ -93,8 +96,6 @@ From inside the folder where you want to store your notebooks, run:
 
 ```bash
 docker run --rm -p 8888:8888 \
-  -e NB_UID="$(id -u)" \
-  -e NB_GID="$(id -g)" \
   -v "$PWD:/home/jovyan/work" \
   sacbase/sac-jupyter-notebook:latest
 ```
@@ -111,16 +112,20 @@ Open that URL in your web browser.
 
 * `--rm` automatically removes the container when you exit. Files in the mounted directory are not removed.
 * `-p 8888:8888` makes Jupyter's port 8888 available on your computer.
-* `-e NB_UID="$(id -u)"` and `-e NB_GID="$(id -g)"` make Jupyter run with your host user and group. Necessary to avoid permission issues when creating files in the mounted directory.
 * `-v "$PWD:/home/jovyan/work"` mounts your current directory as the `work` directory inside the container. Files you create there are therefore stored on your computer.
 * `sacbase/sac-jupyter-notebook:latest` specifies the Docker image to use.
+
+The image automatically detects the owner of the mounted `work` directory and
+runs Jupyter with matching user and group IDs. Existing `NB_UID` and `NB_GID`
+settings, or the equivalent `SAC_UID` and `SAC_GID` settings, can still be used
+to override this for special cases.
 
 ### Optional: Create an alias
 
 You can create an alias so you don't have to type the full Docker command every time:
 
 ```bash
-alias sacjupyter='docker run --rm -p 8888:8888 -e NB_UID="$(id -u)" -e NB_GID="$(id -g)" -v "$PWD:/home/jovyan/work" sacbase/sac-jupyter-notebook:latest'
+alias sacjupyter='docker run --rm -p 8888:8888 -v "$PWD:/home/jovyan/work" sacbase/sac-jupyter-notebook:latest'
 ```
 
 You can then start Jupyter with:
